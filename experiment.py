@@ -167,6 +167,18 @@ def summarize(rows: list[dict]) -> list[dict]:
         key = (row["system"], row["method"], row["degree"])
         grouped.setdefault(key, []).append(row)
 
+    for key, group in grouped.items():
+        observed_seeds = [row.get("seed") for row in group]
+        if len(observed_seeds) != len(set(observed_seeds)):
+            raise ValueError(f"duplicate seed rows for {key}")
+        if set(observed_seeds) != set(SEEDS):
+            raise ValueError(f"{key} requires exactly the preregistered seeds {SEEDS}")
+        for row in group:
+            for metric in METRICS:
+                value = row.get(metric)
+                if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+                    raise ValueError(f"{metric} must be finite for {key}")
+
     summary_rows = []
     for (system, method, degree), group in sorted(grouped.items()):
         result = {"system": system, "method": method, "degree": degree, "n_seeds": len(group)}
