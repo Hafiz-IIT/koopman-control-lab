@@ -29,6 +29,20 @@ class EDMDTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             predict_lifted(0.5, ((1.0, 0.0), (0.1,)))
 
+    def test_summary_requires_complete_preregistered_seed_set(self):
+        from experiment import METRICS, summarize
+        row = {"system": "toy", "seed": 0, "method": "persistence", "degree": 0}
+        row.update({metric: 0.1 for metric in METRICS})
+        with self.assertRaisesRegex(ValueError, "exactly the preregistered seeds"):
+            summarize([row])
+
+    def test_summary_rejects_duplicate_seed_rows(self):
+        from experiment import METRICS, summarize, SEEDS
+        row = {"system": "toy", "seed": SEEDS[0], "method": "persistence", "degree": 0}
+        row.update({metric: 0.1 for metric in METRICS})
+        with self.assertRaisesRegex(ValueError, "duplicate seed"):
+            summarize([row, row])
+
     def test_negative_ridge_rejected(self):
         with self.assertRaises(ValueError):
             fit_edmd([0.1, 0.2, 0.3], [0.2, 0.3, 0.4], degree=1, ridge=-1.0)
