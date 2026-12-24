@@ -47,6 +47,23 @@ class EDMDTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             fit_edmd([0.1, 0.2, 0.3], [0.2, 0.3, 0.4], degree=1, ridge=-1.0)
 
+    def test_boolean_degree_and_non_numeric_operator_are_rejected(self):
+        with self.assertRaises(ValueError):
+            lift(1.0, True)
+        with self.assertRaises(ValueError):
+            predict_lifted(0.5, ((1.0, "bad"), ("bad", 1.0)))
+
+    def test_boolean_ridge_and_non_finite_linear_system_are_rejected(self):
+        with self.assertRaises(ValueError):
+            fit_edmd([0.1, 0.2, 0.3], [0.2, 0.3, 0.4], degree=1, ridge=True)
+        from koopman_lift import _solve
+        with self.assertRaises(ValueError):
+            _solve([[float("nan")]], [1.0])
+
+    def test_rollout_rejects_boolean_steps(self):
+        with self.assertRaises(ValueError):
+            rollout(0.5, ((1.0, 0.0), (0.0, 0.9)), True)
+
 
 if __name__ == "__main__":
     unittest.main()

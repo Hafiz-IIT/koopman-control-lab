@@ -11,18 +11,20 @@ from collections.abc import Sequence
 
 def lift(x: float, degree: int = 3) -> tuple[float, ...]:
     """Return the dictionary (1, x, x², ..., x**degree)."""
-    if not math.isfinite(x):
+    if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x):
         raise ValueError("state must be finite")
-    if not isinstance(degree, int) or degree < 1:
+    if isinstance(degree, bool) or not isinstance(degree, int) or degree < 1:
         raise ValueError("degree must be an integer >= 1")
     return (1.0,) + tuple(x ** power for power in range(1, degree + 1))
 
 
 def _validate_operator(operator: Sequence[Sequence[float]]) -> int:
+    if not isinstance(operator, Sequence):
+        raise ValueError("operator must be a square numeric matrix")
     dimension = len(operator)
-    if dimension < 2 or any(len(row) != dimension for row in operator):
+    if dimension < 2 or any(not isinstance(row, Sequence) or len(row) != dimension for row in operator):
         raise ValueError("operator must be a non-empty square matrix for a degree >= 1 lift")
-    if not all(math.isfinite(value) for row in operator for value in row):
+    if any(isinstance(value, bool) or not isinstance(value, (int, float)) for row in operator for value in row) or not all(math.isfinite(value) for row in operator for value in row):
         raise ValueError("operator values must be finite")
     return dimension
 
@@ -34,6 +36,8 @@ def _apply_operator(
     dimension = _validate_operator(operator)
     if len(lifted_state) != dimension:
         raise ValueError("lifted state dimension must match operator")
+    if any(isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) for value in lifted_state):
+        raise ValueError("lifted state values must be finite numbers")
     return tuple(
         sum(lifted_state[i] * operator[i][j] for i in range(dimension))
         for j in range(dimension)
@@ -43,8 +47,10 @@ def _apply_operator(
 def _solve(matrix: list[list[float]], rhs: list[float]) -> list[float]:
     """Solve a small dense system using partial-pivot Gaussian elimination."""
     n = len(rhs)
-    if len(matrix) != n or any(len(row) != n for row in matrix):
+    if n < 1 or len(matrix) != n or any(len(row) != n for row in matrix):
         raise ValueError("matrix must be square and match rhs")
+    if any(isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) for row in matrix for value in row) or any(isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) for value in rhs):
+        raise ValueError("linear system values must be finite numbers")
     a = [row[:] + [rhs[i]] for i, row in enumerate(matrix)]
     for col in range(n):
         pivot = max(range(col, n), key=lambda row: abs(a[row][col]))
@@ -71,12 +77,12 @@ def fit_edmd(
 
     The constant observable is included and is not ridge-penalized.
     """
-    if not isinstance(degree, int) or degree < 1:
+    if isinstance(degree, bool) or not isinstance(degree, int) or degree < 1:
         raise ValueError("degree must be an integer >= 1")
     dimension = degree + 1
     if len(states) != len(next_states) or len(states) < dimension:
         raise ValueError("paired data must contain at least degree + 1 transitions")
-    if not math.isfinite(ridge) or ridge < 0:
+    if isinstance(ridge, bool) or not isinstance(ridge, (int, float)) or not math.isfinite(ridge) or ridge < 0:
         raise ValueError("ridge must be finite and non-negative")
 
     pairs = [(lift(x, degree), lift(y, degree)) for x, y in zip(states, next_states)]
@@ -126,7 +132,7 @@ def rollout(
     image of the lifting map. This is the standard linear lifted rollout.
     """
     dimension = _validate_operator(operator)
-    if not isinstance(steps, int) or steps < 0:
+    if isinstance(steps, bool) or not isinstance(steps, int) or steps < 0:
         raise ValueError("steps must be a non-negative integer")
     trajectory = [lift(state, dimension - 1)]
     for _ in range(steps):
@@ -136,6 +142,6 @@ def rollout(
 
 def linear_step(z: tuple[float, ...], rate: float = 0.9) -> tuple[float, ...]:
     """Known stable linear map used only for a controlled demo."""
-    if not math.isfinite(rate) or not 0 <= rate <= 1:
+    if isinstance(rate, bool) or not isinstance(rate, (int, float)) or not math.isfinite(rate) or not 0 <= rate <= 1:
         raise ValueError("rate must be finite and in [0, 1]")
     return tuple(rate * value for value in z)
