@@ -65,7 +65,7 @@ class EDMDTests(unittest.TestCase):
             fit_edmd([0.1, 0.2, 0.3], [0.2, 0.3, 0.4], degree=1, ridge=-1.0)
 
     def test_held_out_evaluation_reports_prediction_errors(self):
-        operator = ((1.0, 0.0), (0.1, 0.8))
+        operator = ((1.0, 0.1), (0.0, 0.8))
         metrics = evaluate_one_step([0.0, 1.0], [0.1, 0.9], operator)
         self.assertEqual(metrics["count"], 2)
         self.assertAlmostEqual(metrics["mae"], 0.0, places=12)
