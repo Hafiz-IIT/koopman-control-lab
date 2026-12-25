@@ -187,3 +187,34 @@ def linear_step(z: tuple[float, ...], rate: float = 0.9) -> tuple[float, ...]:
     for value in z:
         _finite("lifted value", value)
     return tuple(rate * value for value in z)
+
+
+def evaluate_one_step(
+    states: Sequence[float],
+    next_states: Sequence[float],
+    operator: Sequence[Sequence[float]],
+) -> dict[str, float | int]:
+    """Evaluate one-step state predictions on caller-supplied held-out pairs.
+
+    The function does not split data or fit the operator: callers must fit on
+    training transitions and pass a separate evaluation set to avoid leakage.
+    """
+    dimension = _validate_operator(operator)
+    if not isinstance(states, Sequence) or not isinstance(next_states, Sequence):
+        raise ValueError("states and next_states must be sequences")
+    if len(states) != len(next_states) or len(states) == 0:
+        raise ValueError("evaluation data must contain equal non-zero paired sequences")
+    errors: list[float] = []
+    for state, target in zip(states, next_states):
+        target = _finite("target next state", target)
+        prediction = predict_state(state, operator)
+        error = prediction - target
+        if not math.isfinite(error):
+            raise OverflowError("one-step prediction error is not finite")
+        errors.append(error)
+    count = len(errors)
+    mae = sum(abs(error) for error in errors) / count
+    mse = sum(error * error for error in errors) / count
+    if not math.isfinite(mae) or not math.isfinite(mse):
+        raise OverflowError("evaluation metrics are not finite")
+    return {"count": count, "mae": mae, "mse": mse, "rmse": math.sqrt(mse)}
