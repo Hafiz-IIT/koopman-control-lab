@@ -1,6 +1,6 @@
 import unittest
 
-from koopman_lift import fit_edmd, predict_lifted, predict_state, rollout, lift
+from koopman_lift import fit_edmd, predict_lifted, predict_state, rollout, lift, evaluate_one_step
 
 
 class EDMDTests(unittest.TestCase):
@@ -63,6 +63,20 @@ class EDMDTests(unittest.TestCase):
     def test_negative_ridge_rejected(self):
         with self.assertRaises(ValueError):
             fit_edmd([0.1, 0.2, 0.3], [0.2, 0.3, 0.4], degree=1, ridge=-1.0)
+
+    def test_held_out_evaluation_reports_prediction_errors(self):
+        operator = ((1.0, 0.0), (0.1, 0.8))
+        metrics = evaluate_one_step([0.0, 1.0], [0.1, 0.9], operator)
+        self.assertEqual(metrics["count"], 2)
+        self.assertAlmostEqual(metrics["mae"], 0.0, places=12)
+        self.assertAlmostEqual(metrics["rmse"], 0.0, places=12)
+
+    def test_held_out_evaluation_rejects_empty_or_mismatched_pairs(self):
+        operator = ((1.0, 0.0), (0.0, 0.9))
+        with self.assertRaises(ValueError):
+            evaluate_one_step([], [], operator)
+        with self.assertRaises(ValueError):
+            evaluate_one_step([0.5], [], operator)
 
 
 if __name__ == "__main__":
