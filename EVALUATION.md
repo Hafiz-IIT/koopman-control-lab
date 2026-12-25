@@ -21,4 +21,4 @@ One-step RMSE and maximum absolute error, out-of-range one-step RMSE, and 20-ste
 ## Scope and limitations
 This is a scalar synthetic prediction study. It does not establish an invariant Koopman subspace, control/MPC utility, high-dimensional agent performance, physical-system validity, or safety. Multi-step lifted predictions can leave the image of the lifting map; this is measured as an empirical forecasting error, not interpreted as a valid physical state embedding.
 
-Current status: experiment runner and results are being added; conclusions remain limited to the declared synthetic maps.
+Current status: the library now provides a train-only fitting/held-out evaluation helper comparing persistence, degree-1 affine EDMD, and a selected polynomial EDMD degree. The multi-seed synthetic experiment runner and its aggregate uncertainty report remain separate work; conclusions remain limited to the declared synthetic maps.
