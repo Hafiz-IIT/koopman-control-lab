@@ -3,7 +3,18 @@
   "version": "0.1",
   "status": "completed",
   "results_available": true,
-  "seed_values": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+  "seed_values": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
   "systems": [
     "cubic_contraction",
     "sinusoidal_contraction",
@@ -11,15 +22,26 @@
     "quadratic_affine_contraction",
     "piecewise_regime_shift"
   ],
-  "methods": ["persistence", "affine_linear", "edmd_degree_2", "edmd_degree_3"],
+  "methods": [
+    "persistence",
+    "affine_linear",
+    "edmd_degree_2",
+    "edmd_degree_3"
+  ],
   "configuration": {
     "train_transitions_per_seed": 600,
     "test_transitions_per_seed": 300,
     "ood_transitions_per_seed": 300,
     "rollout_trajectories_per_seed": 100,
     "rollout_horizon": 20,
-    "training_state_range": [-1.0, 1.0],
-    "ood_state_range": [-1.5, 1.5],
+    "training_state_range": [
+      -1,
+      1
+    ],
+    "ood_state_range": [
+      -1.5,
+      1.5
+    ],
     "ridge": 1e-8,
     "ridge_selection": "fixed before test evaluation; no test tuning",
     "confidence_interval": "two-sided 95% t interval across 10 seeds (df=9)"
@@ -37,5 +59,42 @@
     "Finite polynomial dictionaries are approximations, not invariant-subspace proofs.",
     "Prediction accuracy does not establish control or MPC utility.",
     "Multi-step lifted states are not projected back onto the nonlinear lifting manifold."
+  ],
+  "supplementary_experiments": [
+    {
+      "id": "three_map_30_seed_state_range_v1",
+      "status": "completed",
+      "workflow_run": "https://github.com/Hafiz-IIT/koopman-control-lab/actions/runs/51772152686",
+      "artifact_name": "koopman-scalar-benchmark",
+      "seeds": 30,
+      "systems": [
+        "linear",
+        "quadratic",
+        "cubic"
+      ],
+      "methods": [
+        "persistence",
+        "affine_edmd_degree_1",
+        "polynomial_edmd_degree_3"
+      ],
+      "train_count_per_seed": 120,
+      "test_count_per_split": 300,
+      "train_state_range": [
+        -1,
+        1
+      ],
+      "ood_state_range": "[-1.5,-1.0] union [1.0,1.5]",
+      "training_target_noise_sd": 0.01,
+      "test_target_noise_sd": 0,
+      "metrics": "one-step RMSE; mean and sample standard deviation across seeds",
+      "limitations": [
+        "synthetic scalar maps only",
+        "one-step prediction only",
+        "no control or Koopman-invariance guarantee"
+      ]
+    }
+  ],
+  "notes": [
+    "A separate three-map 30-seed one-step state-range experiment was executed in CI; its artifact is attached to workflow run 51772152686."
   ]
 }
