@@ -21,17 +21,21 @@ jobs:
       - name: Execute fixed-seed scalar EDMD benchmark
         id: experiment
         run: python experiment.py
+      - name: Run paired multi-seed in-domain and OOD experiment
+        id: synthetic_experiment
+        run: python run_synthetic_experiment.py
       - name: Upload per-seed and aggregate experiment outputs
-        if: steps.experiment.outcome == 'success'
+        if: steps.experiment.outcome == 'success' && steps.synthetic_experiment.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: koopman-scalar-benchmark
           path: |
             results/koopman_scalar_per_seed.csv
             results/koopman_scalar_summary.csv
+            results/synthetic_edmd_experiment.json
             results/manifest.json
           if-no-files-found: error
           retention-days: 90
       - name: Fail workflow when tests, demo, or experiment fail
-        if: steps.tests.outcome != 'success' || steps.demo.outcome != 'success' || steps.experiment.outcome != 'success'
+        if: steps.tests.outcome != 'success' || steps.demo.outcome != 'success' || steps.experiment.outcome != 'success' || steps.synthetic_experiment.outcome != 'success'
         run: exit 1
