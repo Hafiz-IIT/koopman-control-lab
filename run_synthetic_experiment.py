@@ -26,9 +26,17 @@ def _mean_std(values: list[float]) -> tuple[float, float]:
 
 
 def run(seeds=range(30), train_count=120, test_count=300, noise_sd=0.01):
-    if len(list(seeds)) < 2:
-        raise ValueError("at least two seeds are required")
     seed_list = list(seeds)
+    if len(seed_list) < 2 or len(set(seed_list)) != len(seed_list):
+        raise ValueError("at least two unique seeds are required")
+    if any(isinstance(seed, bool) or not isinstance(seed, int) for seed in seed_list):
+        raise ValueError("seeds must be integers")
+    if isinstance(train_count, bool) or not isinstance(train_count, int) or train_count < 4:
+        raise ValueError("train_count must be an integer >= 4")
+    if isinstance(test_count, bool) or not isinstance(test_count, int) or test_count < 1:
+        raise ValueError("test_count must be a positive integer")
+    if isinstance(noise_sd, bool) or not isinstance(noise_sd, (int, float)) or not math.isfinite(noise_sd) or noise_sd < 0:
+        raise ValueError("noise_sd must be finite and non-negative")
     rows = []
     for family in ("linear", "quadratic", "cubic"):
         for seed in seed_list:
