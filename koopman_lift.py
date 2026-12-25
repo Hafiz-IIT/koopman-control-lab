@@ -218,3 +218,62 @@ def evaluate_one_step(
     if not math.isfinite(mae) or not math.isfinite(mse):
         raise OverflowError("evaluation metrics are not finite")
     return {"count": count, "mae": mae, "mse": mse, "rmse": math.sqrt(mse)}
+
+
+
+def evaluate_prediction_baselines(
+    train_states: Sequence[float],
+    train_next_states: Sequence[float],
+    test_states: Sequence[float],
+    test_next_states: Sequence[float],
+    *,
+    degree: int = 3,
+    ridge: float = 1e-8,
+) -> dict:
+    """Fit persistence, affine EDMD, and polynomial EDMD using training data only.
+
+    All reported errors are computed on the separate held-out transition set.
+    The affine model is degree-1 EDMD with the constant observable included.
+    """
+    if not isinstance(test_states, Sequence) or not isinstance(test_next_states, Sequence):
+        raise ValueError("test states and next states must be sequences")
+    if len(test_states) != len(test_next_states) or not test_states:
+        raise ValueError("test data must contain equal non-empty paired sequences")
+    if isinstance(degree, bool) or not isinstance(degree, int) or degree < 1:
+        raise ValueError("degree must be an integer >= 1")
+    affine_operator = fit_edmd(train_states, train_next_states, degree=1, ridge=ridge)
+    polynomial_operator = (
+        affine_operator if degree == 1
+        else fit_edmd(train_states, train_next_states, degree=degree, ridge=ridge)
+    )
+    affine_metrics = evaluate_one_step(test_states, test_next_states, affine_operator)
+    polynomial_metrics = evaluate_one_step(test_states, test_next_states, polynomial_operator)
+    persistence_errors = []
+    for state, target in zip(test_states, test_next_states):
+        state = _finite("test state", state)
+        target = _finite("test target", target)
+        error = state - target
+        if not math.isfinite(error):
+            raise OverflowError("persistence prediction error is not finite")
+        persistence_errors.append(error)
+    persistence_mse = sum(error * error for error in persistence_errors) / len(persistence_errors)
+    return {
+        "train_count": len(train_states),
+        "test_count": len(test_states),
+        "fit_scope": "training transitions only",
+        "models": {
+            "persistence": {
+                "count": len(persistence_errors),
+                "mae": sum(abs(error) for error in persistence_errors) / len(persistence_errors),
+                "mse": persistence_mse,
+                "rmse": math.sqrt(persistence_mse),
+            },
+            "affine_edmd_degree_1": affine_metrics,
+            f"polynomial_edmd_degree_{degree}": polynomial_metrics,
+        },
+        "limitations": [
+            "one-step synthetic transition evaluation only",
+            "held-out split construction remains the caller's responsibility",
+            "no Koopman invariance or control guarantee is implied",
+        ],
+    }
