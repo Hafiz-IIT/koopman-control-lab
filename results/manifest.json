@@ -92,9 +92,66 @@
         "one-step prediction only",
         "no control or Koopman-invariance guarantee"
       ]
+    },
+    {
+      "id": "piecewise_regime_shift_disjoint_support_rollout_v1",
+      "status": "completed",
+      "workflow_run": "https://github.com/Hafiz-IIT/koopman-control-lab/actions/runs/52156850538",
+      "artifact_name": "koopman-scalar-benchmark",
+      "seeds": 30,
+      "systems": [
+        "piecewise_regime_shift"
+      ],
+      "methods": [
+        "persistence",
+        "affine_edmd_degree_1",
+        "polynomial_edmd_degree_3"
+      ],
+      "train_count_per_seed": 120,
+      "eval_initials_per_split": 300,
+      "training_state_range": [
+        -1,
+        1
+      ],
+      "ood_initial_state_support": "[-1.5,-1.0] union [1.0,1.5]",
+      "training_target_noise_sd": 0.01,
+      "horizons": [
+        1,
+        5,
+        10,
+        20
+      ],
+      "ridge": 0.00001,
+      "key_result": {
+        "ood_horizon_20_rmse": {
+          "affine_edmd_degree_1": 0.35835,
+          "polynomial_edmd_degree_3": 0.56654,
+          "persistence": 0.63833
+        },
+        "paired_degree3_minus_affine": {
+          "mean": 0.20818,
+          "ci95_student_t": [
+            0.1326,
+            0.2838
+          ]
+        },
+        "paired_degree3_minus_persistence": {
+          "mean": -0.07179,
+          "ci95_student_t": [
+            -0.1467,
+            0.0031
+          ]
+        }
+      },
+      "limitations": [
+        "OOD refers to initial-state support only; the dynamics map is unchanged",
+        "synthetic scalar system only",
+        "no control, physical-system or Koopman-invariance claim"
+      ]
     }
   ],
   "notes": [
-    "A separate three-map 30-seed one-step state-range experiment was executed in CI; its artifact is attached to workflow run 51772152686."
+    "A separate three-map 30-seed one-step state-range experiment was executed in CI; its artifact is attached to workflow run 51772152686.",
+    "A third 30-seed disjoint-support long-horizon regime-shift experiment is archived in workflow run 52156850538."
   ]
 }
