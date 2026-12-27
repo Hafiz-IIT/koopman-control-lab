@@ -100,9 +100,11 @@ def run(seeds=range(30), train_count=120, eval_count=300, noise_sd=0.01, ridge=1
             "affine_edmd_degree_1": affine,
             "polynomial_edmd_degree_3": polynomial,
         }
+        in_rng = random.Random(seed * 1009 + 31)
+        ood_rng = random.Random(seed * 1009 + 47)
         split_starts = {
-            "in_domain": [random.Random(seed * 1009 + 31).uniform(-1.0, 1.0) for _ in range(eval_count)],
-            "ood_disjoint": _sample_ood(random.Random(seed * 1009 + 47), eval_count),
+            "in_domain": [in_rng.uniform(-1.0, 1.0) for _ in range(eval_count)],
+            "ood_disjoint": _sample_ood(ood_rng, eval_count),
         }
         for split, starts in split_starts.items():
             for horizon in HORIZONS:
