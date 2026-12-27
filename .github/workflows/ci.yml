@@ -24,8 +24,11 @@ jobs:
       - name: Run paired multi-seed in-domain and OOD experiment
         id: synthetic_experiment
         run: python run_synthetic_experiment.py
+      - name: Run disjoint-support long-horizon regime-shift evaluation
+        id: regime_shift
+        run: python run_regime_shift_ood_rollout.py
       - name: Upload per-seed and aggregate experiment outputs
-        if: steps.experiment.outcome == 'success' && steps.synthetic_experiment.outcome == 'success'
+        if: steps.experiment.outcome == 'success' && steps.synthetic_experiment.outcome == 'success' && steps.regime_shift.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: koopman-scalar-benchmark
@@ -33,9 +36,10 @@ jobs:
             results/koopman_scalar_per_seed.csv
             results/koopman_scalar_summary.csv
             results/synthetic_edmd_experiment.json
+            results/regime_shift_disjoint_ood_rollout.json
             results/manifest.json
           if-no-files-found: error
           retention-days: 90
       - name: Fail workflow when tests, demo, or experiment fail
-        if: steps.tests.outcome != 'success' || steps.demo.outcome != 'success' || steps.experiment.outcome != 'success' || steps.synthetic_experiment.outcome != 'success'
+        if: steps.tests.outcome != 'success' || steps.demo.outcome != 'success' || steps.experiment.outcome != 'success' || steps.synthetic_experiment.outcome != 'success' || steps.regime_shift.outcome != 'success'
         run: exit 1
